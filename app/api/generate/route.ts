@@ -160,7 +160,7 @@ async function generateMockSong(params: GenerateRequest) {
   // Simulate generation time
   await new Promise(resolve => setTimeout(resolve, 3000));
 
-  const title = generateTitle(params.prompt, params.genre);
+  const title = params.prompt && params.genre ? generateTitle(params.prompt, params.genre) : "Generated Song";
 
   const samples: Record<string, string> = {
     'Pop': 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
@@ -171,6 +171,46 @@ async function generateMockSong(params: GenerateRequest) {
     'Hip Hop': 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3',
   };
 
+  const baseAudio = samples[params.genre] || samples['Pop'];
+
+  if (params.enableComparison) {
+    const gen1Id = crypto.randomUUID();
+    return {
+      mode: 'comparison',
+      title,
+      prompt: params.prompt,
+      genre: params.genre,
+      mood: params.mood,
+      duration: params.duration,
+      generations: [
+        {
+          id: gen1Id,
+          modelName: 'MockGen Alpha',
+          audioUrl: baseAudio,
+          metrics: { overallScore: 0.85 },
+          generationTime: 3,
+        },
+        {
+          id: crypto.randomUUID(),
+          modelName: 'MockGen Beta',
+          audioUrl: samples['Electronic'] || baseAudio,
+          metrics: { overallScore: 0.75 },
+          generationTime: 3,
+        },
+        {
+          id: crypto.randomUUID(),
+          modelName: 'MockGen Gamma',
+          audioUrl: samples['Rock'] || baseAudio,
+          metrics: { overallScore: 0.92 },
+          generationTime: 3,
+        }
+      ],
+      bestGeneration: gen1Id,
+      totalCost: 0,
+      totalTime: 3,
+    };
+  }
+
   return {
     id: crypto.randomUUID(),
     title,
@@ -178,7 +218,7 @@ async function generateMockSong(params: GenerateRequest) {
     genre: params.genre,
     mood: params.mood,
     duration: params.duration,
-    audioUrl: samples[params.genre] || samples['Pop'],
+    audioUrl: baseAudio,
     createdAt: new Date(),
     metadata: {
       model: 'Mock (Demo Mode)',
