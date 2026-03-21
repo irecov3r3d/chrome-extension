@@ -7,7 +7,7 @@ import {
   Upload,
   FileAudio,
   Type,
-  Waveform,
+  Activity,
   Scissors,
   Download,
   Image as ImageIcon,
@@ -17,7 +17,7 @@ import SongGenerator from '@/components/SongGenerator';
 import SongLibrary from '@/components/SongLibrary';
 import FileUpload from '@/components/FileUpload';
 import LyricEditor from '@/components/LyricEditor';
-import WaveformEditor from '@/components/WaveformEditor';
+import ActivityEditor from '@/components/WaveformEditor';
 import StemSeparator from '@/components/StemSeparator';
 import AlbumArtGenerator from '@/components/AlbumArtGenerator';
 import ExportPanel from '@/components/ExportPanel';
@@ -64,7 +64,7 @@ export default function Home() {
     { id: 'generate' as Tab, label: 'Generate', icon: Sparkles },
     { id: 'upload' as Tab, label: 'Upload', icon: Upload },
     { id: 'lyrics' as Tab, label: 'Lyrics', icon: Type },
-    { id: 'waveform' as Tab, label: 'Editor', icon: Waveform },
+    { id: 'waveform' as Tab, label: 'Editor', icon: Activity },
     { id: 'stems' as Tab, label: 'Stems', icon: Scissors },
     { id: 'albumart' as Tab, label: 'Album Art', icon: ImageIcon },
     { id: 'export' as Tab, label: 'Export', icon: Download },
@@ -159,16 +159,16 @@ export default function Home() {
           </div>
         )}
 
-        {/* Waveform Editor Tab */}
+        {/* Activity Editor Tab */}
         {activeTab === 'waveform' && (
           <div className="max-w-5xl mx-auto">
             {currentSong || uploadedFiles.length > 0 ? (
-              <WaveformEditor
+              <ActivityEditor
                 audioUrl={currentSong?.audioUrl || uploadedFiles[0]?.url || ''}
               />
             ) : (
               <div className="bg-white/5 backdrop-blur-lg rounded-2xl p-12 border border-white/10 text-center">
-                <Waveform className="w-16 h-16 text-gray-500 mx-auto mb-4" />
+                <Activity className="w-16 h-16 text-gray-500 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-white mb-2">
                   No Audio to Edit
                 </h3>
