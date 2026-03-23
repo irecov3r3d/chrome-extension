@@ -152,7 +152,7 @@ export class MasteringService {
     // - Sox for effects
     // - Libr
 
-osa for analysis
+// osa for analysis
     // - Custom DSP chains
 
     // For now, return a mock endpoint

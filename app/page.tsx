@@ -7,7 +7,7 @@ import {
   Upload,
   FileAudio,
   Type,
-  Waveform,
+  Activity as Waveform,
   Scissors,
   Download,
   Image as ImageIcon,
@@ -21,6 +21,7 @@ import WaveformEditor from '@/components/WaveformEditor';
 import StemSeparator from '@/components/StemSeparator';
 import AlbumArtGenerator from '@/components/AlbumArtGenerator';
 import ExportPanel from '@/components/ExportPanel';
+import ComparisonSelector from '@/components/ComparisonSelector';
 import type { UploadedFile } from '@/types';
 
 export interface Song {
@@ -32,6 +33,24 @@ export interface Song {
   duration: number;
   audioUrl: string;
   createdAt: Date;
+}
+
+export interface ComparisonGeneration {
+  id: string;
+  modelName: string;
+  audioUrl: string;
+  metrics: { overallScore: number };
+}
+
+export interface ComparisonResult {
+  mode: 'comparison';
+  title: string;
+  prompt: string;
+  genre: string;
+  mood: string;
+  duration: number;
+  generations: ComparisonGeneration[];
+  bestGeneration: string;
 }
 
 type Tab =
@@ -50,10 +69,35 @@ export default function Home() {
   const [currentSong, setCurrentSong] = useState<Song | null>(null);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [lyrics, setLyrics] = useState('');
+  const [comparisonResult, setComparisonResult] = useState<ComparisonResult | null>(null);
 
-  const handleSongGenerated = (song: Song) => {
-    setSongs(prev => [song, ...prev]);
-    setCurrentSong(song);
+  const handleSongGenerated = (song: Song | ComparisonResult) => {
+    if ('mode' in song && song.mode === 'comparison') {
+      setComparisonResult(song as ComparisonResult);
+    } else {
+      const singleSong = song as Song;
+      setSongs(prev => [singleSong, ...prev]);
+      setCurrentSong(singleSong);
+    }
+  };
+
+  const handleComparisonSelect = (generation: ComparisonGeneration) => {
+    if (!comparisonResult) return;
+
+    const newSong: Song = {
+      id: crypto.randomUUID(),
+      title: comparisonResult.title,
+      prompt: comparisonResult.prompt,
+      genre: comparisonResult.genre,
+      mood: comparisonResult.mood,
+      duration: comparisonResult.duration,
+      audioUrl: generation.audioUrl,
+      createdAt: new Date(),
+    };
+
+    setSongs(prev => [newSong, ...prev]);
+    setCurrentSong(newSong);
+    setComparisonResult(null);
   };
 
   const handleFilesUploaded = (files: UploadedFile[]) => {
@@ -118,16 +162,26 @@ export default function Home() {
         {/* Generate Tab */}
         {activeTab === 'generate' && (
           <div className="max-w-2xl mx-auto">
-            <div className="mb-6">
-              <div className="flex items-center gap-2 mb-2">
-                <Sparkles className="w-5 h-5 text-yellow-400" />
-                <h2 className="text-2xl font-bold text-white">Create Your Song</h2>
-              </div>
-              <p className="text-gray-400">
-                Describe your song and let AI bring it to life
-              </p>
-            </div>
-            <SongGenerator onSongGenerated={handleSongGenerated} />
+            {comparisonResult ? (
+              <ComparisonSelector
+                comparison={comparisonResult}
+                onSelect={handleComparisonSelect}
+                onCancel={() => setComparisonResult(null)}
+              />
+            ) : (
+              <>
+                <div className="mb-6">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Sparkles className="w-5 h-5 text-yellow-400" />
+                    <h2 className="text-2xl font-bold text-white">Create Your Song</h2>
+                  </div>
+                  <p className="text-gray-400">
+                    Describe your song and let AI bring it to life
+                  </p>
+                </div>
+                <SongGenerator onSongGenerated={handleSongGenerated} />
+              </>
+            )}
           </div>
         )}
 

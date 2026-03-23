@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
-import type { Song } from '@/app/page';
+import type { Song, ComparisonResult } from '@/app/page';
 
 interface SongGeneratorProps {
-  onSongGenerated: (song: Song) => void;
+  onSongGenerated: (song: Song | ComparisonResult) => void;
 }
 
 const genres = [
@@ -23,7 +23,10 @@ export default function SongGenerator({ onSongGenerated }: SongGeneratorProps) {
   const [genre, setGenre] = useState('Pop');
   const [mood, setMood] = useState('Happy');
   const [duration, setDuration] = useState(120);
+  const [strategy, setStrategy] = useState('fastest');
+  const [enableComparison, setEnableComparison] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [loadingText, setLoadingText] = useState('Generating your song...');
 
   const handleGenerate = async () => {
     if (!prompt.trim()) {
@@ -32,6 +35,15 @@ export default function SongGenerator({ onSongGenerated }: SongGeneratorProps) {
     }
 
     setIsGenerating(true);
+    setLoadingText('Composing melody...');
+
+    const loadingInterval = setInterval(() => {
+      setLoadingText(prev => {
+        if (prev === 'Composing melody...') return 'Adding instruments...';
+        if (prev === 'Adding instruments...') return 'Mixing and Mastering...';
+        return 'Finalizing...';
+      });
+    }, 2000);
 
     try {
       const response = await fetch('/api/generate', {
@@ -44,6 +56,8 @@ export default function SongGenerator({ onSongGenerated }: SongGeneratorProps) {
           genre,
           mood,
           duration,
+          strategy,
+          enableComparison,
         }),
       });
 
@@ -58,6 +72,7 @@ export default function SongGenerator({ onSongGenerated }: SongGeneratorProps) {
       console.error('Error generating song:', error);
       alert('Failed to generate song. Please try again.');
     } finally {
+      clearInterval(loadingInterval);
       setIsGenerating(false);
     }
   };
@@ -137,6 +152,41 @@ export default function SongGenerator({ onSongGenerated }: SongGeneratorProps) {
         </div>
       </div>
 
+      {/* Advanced Options */}
+      <div className="mb-6 grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-300 mb-2">
+            Model Strategy
+          </label>
+          <select
+            value={strategy}
+            onChange={(e) => setStrategy(e.target.value)}
+            className="w-full px-4 py-3 bg-black/30 border border-white/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+            disabled={isGenerating}
+          >
+            <option value="fastest" className="bg-gray-900">Fastest</option>
+            <option value="best-quality" className="bg-gray-900">Best Quality</option>
+            <option value="ensemble-all" className="bg-gray-900">Ensemble All</option>
+            <option value="ensemble-top3" className="bg-gray-900">Ensemble Top 3</option>
+            <option value="adaptive" className="bg-gray-900">Adaptive</option>
+          </select>
+        </div>
+        <div className="flex items-center">
+          <label className="flex items-center space-x-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={enableComparison}
+              onChange={(e) => setEnableComparison(e.target.checked)}
+              className="w-5 h-5 bg-black/30 border border-white/20 rounded accent-purple-500"
+              disabled={isGenerating}
+            />
+            <span className="text-sm font-medium text-gray-300">
+              Enable Comparison (Generate multiple versions)
+            </span>
+          </label>
+        </div>
+      </div>
+
       {/* Generate Button */}
       <button
         onClick={handleGenerate}
@@ -146,7 +196,7 @@ export default function SongGenerator({ onSongGenerated }: SongGeneratorProps) {
         {isGenerating ? (
           <>
             <Loader2 className="w-5 h-5 animate-spin" />
-            Generating your song...
+            {loadingText}
           </>
         ) : (
           <>

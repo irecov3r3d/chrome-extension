@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Play, Pause, Download, Volume2, VolumeX } from 'lucide-react';
+import { Play, Pause, Download, Volume2, VolumeX, Repeat, FastForward } from 'lucide-react';
 import type { Song } from '@/app/page';
 
 interface AudioPlayerProps {
@@ -13,6 +13,9 @@ export default function AudioPlayer({ song }: AudioPlayerProps) {
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
+  const [isLooping, setIsLooping] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
@@ -24,8 +27,13 @@ export default function AudioPlayer({ song }: AudioPlayerProps) {
     };
 
     const handleEnded = () => {
-      setIsPlaying(false);
-      setCurrentTime(0);
+      if (audioRef.current && isLooping) {
+        audioRef.current.currentTime = 0;
+        audioRef.current.play();
+      } else {
+        setIsPlaying(false);
+        setCurrentTime(0);
+      }
     };
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
@@ -75,6 +83,21 @@ export default function AudioPlayer({ song }: AudioPlayerProps) {
       audioRef.current.volume = 0;
       setIsMuted(true);
     }
+  };
+
+  const toggleLoop = () => {
+    setIsLooping(!isLooping);
+    if (audioRef.current) {
+        audioRef.current.loop = !isLooping;
+    }
+  };
+
+  const handleSpeedChange = (rate: number) => {
+    setPlaybackRate(rate);
+    if (audioRef.current) {
+      audioRef.current.playbackRate = rate;
+    }
+    setShowSpeedMenu(false);
   };
 
   const handleDownload = () => {
@@ -148,14 +171,57 @@ export default function AudioPlayer({ song }: AudioPlayerProps) {
           </div>
         </div>
 
-        {/* Download Button */}
-        <button
-          onClick={handleDownload}
-          className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-          title="Download song"
-        >
-          <Download className="w-5 h-5" />
-        </button>
+        {/* Extra Controls & Download */}
+        <div className="flex items-center gap-2 relative">
+          {/* Loop Button */}
+          <button
+            onClick={toggleLoop}
+            className={`p-2 rounded-lg transition-colors ${
+              isLooping ? 'text-purple-400 bg-purple-500/20' : 'text-gray-400 hover:text-white hover:bg-white/10'
+            }`}
+            title="Loop"
+          >
+            <Repeat className="w-5 h-5" />
+          </button>
+
+          {/* Speed Button */}
+          <div className="relative">
+            <button
+              onClick={() => setShowSpeedMenu(!showSpeedMenu)}
+              className={`p-2 rounded-lg transition-colors flex items-center gap-1 ${
+                playbackRate !== 1 ? 'text-purple-400 bg-purple-500/20' : 'text-gray-400 hover:text-white hover:bg-white/10'
+              }`}
+              title="Playback Speed"
+            >
+              <FastForward className="w-5 h-5" />
+              <span className="text-xs font-medium">{playbackRate}x</span>
+            </button>
+
+            {showSpeedMenu && (
+              <div className="absolute bottom-full right-0 mb-2 w-24 bg-gray-900 border border-white/20 rounded-lg shadow-xl overflow-hidden z-10">
+                {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                  <button
+                    key={rate}
+                    onClick={() => handleSpeedChange(rate)}
+                    className={`block w-full text-left px-4 py-2 text-sm transition-colors hover:bg-white/10 ${
+                      playbackRate === rate ? 'text-purple-400 font-medium bg-white/5' : 'text-gray-300'
+                    }`}
+                  >
+                    {rate}x
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            onClick={handleDownload}
+            className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            title="Download song"
+          >
+            <Download className="w-5 h-5" />
+          </button>
+        </div>
       </div>
     </div>
   );
